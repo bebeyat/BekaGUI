@@ -43,7 +43,14 @@ final class Platform {
     static void run(Plugin plugin, Player player, Runnable task) {
         if (isOwner(player)) {
             task.run();
-        } else if (FOLIA) {
+        } else {
+            runNextTick(plugin, player, task);
+        }
+    }
+
+    /** Always waits for the next tick on the player's thread, even if we are already on it. */
+    static void runNextTick(Plugin plugin, Player player, Runnable task) {
+        if (FOLIA) {
             Consumer<Object> body = t -> task.run();
             invoke(RUN, invoke(GET_SCHEDULER, player), plugin, body, null);
         } else {

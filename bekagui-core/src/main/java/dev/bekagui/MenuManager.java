@@ -18,6 +18,7 @@ import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
@@ -27,6 +28,8 @@ final class MenuManager implements Listener {
 
     private final Plugin plugin;
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<UUID, Session>();
+    /** Players whose close callbacks are running right now. */
+    private final Set<UUID> closing = ConcurrentHashMap.newKeySet();
     private volatile long cooldown = 100;
 
     MenuManager(Plugin plugin) {
@@ -41,8 +44,20 @@ final class MenuManager implements Listener {
         this.cooldown = millis;
     }
 
+    /**
+     * The server finishes a close after InventoryCloseEvent and drops whatever window is open by then. A window opened
+     * inside onClose/onCancel would stay on the client only, with icons the player can take. So it waits one tick.
+     */
+    private void window(Player player, Runnable task) {
+        if (closing.contains(player.getUniqueId())) {
+            Platform.runNextTick(plugin, player, task);
+        } else {
+            Platform.run(plugin, player, task);
+        }
+    }
+
     void open(final Player player, final Menu menu) {
-        Platform.run(plugin, player, () -> {
+        window(player, () -> {
             if (!player.isOnline()) {
                 return;
             }
@@ -56,7 +71,7 @@ final class MenuManager implements Listener {
     }
 
     void openInput(final Player player, final TextInput input) {
-        Platform.run(plugin, player, () -> {
+        window(player, () -> {
             if (!player.isOnline()) {
                 return;
             }
@@ -158,6 +173,18 @@ final class MenuManager implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onClose(InventoryCloseEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        boolean outer = closing.add(id);             // a callback may close again inside this close
+        try {
+            closed(event);
+        } finally {
+            if (outer) {
+                closing.remove(id);
+            }
+        }
+    }
+
+    private void closed(InventoryCloseEvent event) {
         Session input = inputSession(event.getPlayer(), event.getInventory());
         if (input != null) {
             event.getInventory().clear();            // a real anvil would hand the left item to the player

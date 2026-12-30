@@ -65,7 +65,7 @@ BekaGUI is a library. Add it to your plugin and **shade + relocate** it, so two 
     <dependency>
         <groupId>com.github.bebeyat.BekaGUI</groupId>
         <artifactId>bekagui-core</artifactId>
-        <version>v1.0.0</version>
+        <version>v1.0.1</version>
     </dependency>
 </dependencies>
 ```
@@ -102,7 +102,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.github.bebeyat.BekaGUI:bekagui-core:v1.0.0")
+    implementation("com.github.bebeyat.BekaGUI:bekagui-core:v1.0.1")
 }
 
 tasks.shadowJar {
@@ -341,6 +341,7 @@ sequenceDiagram
 - With the same size BekaGUI does not even open a new window: it diffs the slots and changes the title with
   `InventoryView#setTitle` (1.20+; older versions reopen without a close).
 - `InventoryCloseEvent`s caused by switching are ignored, so `onClose` always means a real close.
+- A menu opened inside `onClose` or `onCancel` appears one tick later. The server drops windows opened while it is still closing one.
 - Folia: clicks already run on the player's region thread. `open()` from any other thread is moved there with the
   entity scheduler. Paper/Folia-only calls and `InventoryView` (an interface since 1.21) go through reflection, which
   keeps one jar working on every platform.

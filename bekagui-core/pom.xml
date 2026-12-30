@@ -7,7 +7,7 @@
     <parent>
         <groupId>dev.bekagui</groupId>
         <artifactId>bekagui-parent</artifactId>
-        <version>1.0.0</version>
+        <version>1.0.1</version>
     </parent>
 
     <artifactId>bekagui-core</artifactId>
